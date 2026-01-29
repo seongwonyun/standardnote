@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime @default(now())
+  lastLogin    DateTime?
+
+  uploads      Upload[]
+  consents     ConsentLog[]
+}
+
+model NoticeVersion {
+  id        String   @id @default(uuid())
+  version   String
+  content   String
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  consents  ConsentLog[]
+}
+
+model ConsentLog {
+  id              String   @id @default(uuid())
+  userId          String
+  noticeVersionId String
+  agreedAt        DateTime @default(now())
+  ipAddress       String?
+  userAgent       String?
+
+  user          User          @relation(fields: [userId], references: [id])
+  noticeVersion NoticeVersion @relation(fields: [noticeVersionId], references: [id])
+
+  @@index([userId])
+  @@index([noticeVersionId])
+}
+
+model StandardDoc {
+  id          String   @id @default(uuid())
+  docCode     String   // FTC_10030, FTC_10082
+  title       String
+  authority   String
+  docNo       String
+  version     String
+  publishedAt DateTime?
+  sourceUrl   String?
+  rawText     String
+  hash        String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  checkItems  CheckItem[]
+
+  @@index([docCode])
+}
+
+model CheckItem {
+  id          String   @id @default(uuid())
+  docId       String
+  category    String
+  title       String
+  description String
+  severity    Int      @default(1)
+  rulesJson   Json
+
+  doc         StandardDoc      @relation(fields: [docId], references: [id])
+  sources     CheckItemSource[]
+}
+
+model CheckItemSource {
+  id          String   @id @default(uuid())
+  checkItemId String
+  clauseRef   String
+  excerpt     String
+  sourceUrl   String?
+
+  item        CheckItem @relation(fields: [checkItemId], references: [id])
+}
+
+model Upload {
+  id             String   @id @default(uuid())
+  userId         String
+  originalName   String
+  mime           String
+  size           Int
+  storageKeyOrig String
+  storageKeyMask String?
+  pageCount      Int?
+  status         String   // UPLOADED, MASKING, MASKED, ANALYZING, DONE, FAILED
+  createdAt      DateTime @default(now())
+
+  user           User           @relation(fields: [userId], references: [id])
+  analysis        AnalysisResult?
+
+  @@index([userId])
+  @@index([status])
+}
+
+model AnalysisResult {
+  id             String   @id @default(uuid())
+  uploadId       String   @unique
+  docCode        String
+
+  resultJson     Json
+  summaryJson    Json
+
+  // ✅ LLM을 “조건부”로 적용할 때를 위한 확장 필드
+  llmJson        Json?
+  llmSummaryJson Json?
+
+  createdAt      DateTime @default(now())
+
+  upload         Upload   @relation(fields: [uploadId], references: [id])
+}
