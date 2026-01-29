@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* 인쇄(PDF 저장) 시: 결과 영역만 보이게 */
+@media print {
+  .print-hide {
+    display: none !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  [data-print-root="true"],
+  [data-print-root="true"] * {
+    visibility: visible !important;
+  }
+
+  [data-print-root="true"] {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+  }
+
+  /* A4 인쇄 여백 */
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+}
